@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RCP Assist | Sensor + Buzzer</title>
+  <style>
+    :root{
+      --bg1:#050816;
+      --bg2:#101a32;
+      --text:#f5f9ff;
+      --muted:#aabbd0;
+      --stroke:rgba(255,255,255,.11);
+      --green:#22c55e;
+      --yellow:#facc15;
+      --orange:#fb923c;
+      --red:#ef4444;
+      --cyan:#22d3ee;
+      --blue:#2563eb;
+      --oled-yellow:#ffe66b;
+      --oled-cyan:#18e7ff;
+      --shadow:0 22px 50px rgba(0,0,0,.42);
+    }
+
+    *{box-sizing:border-box}
+
+    body{
+      margin:0;
+      min-height:100vh;
+      color:var(--text);
+      font-family:Arial, Helvetica, sans-serif;
+      background:
+        radial-gradient(circle at 10% 0%, rgba(34,211,238,.22), transparent 30%),
+        radial-gradient(circle at 92% 8%, rgba(239,68,68,.18), transparent 30%),
+        radial-gradient(circle at 45% 100%, rgba(34,197,94,.09), transparent 38%),
+        linear-gradient(135deg,var(--bg1),var(--bg2));
+    }
+
+    .app{
+      max-width:1320px;
+      margin:0 auto;
+      padding:24px;
+    }
+
+    .header{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:18px;
+      flex-wrap:wrap;
+      margin-bottom:22px;
+    }
+
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:14px;
+    }
+
+    .logo{
+      width:56px;
+      height:56px;
+      border-radius:19px;
+      display:grid;
+      place-items:center;
+      background:linear-gradient(135deg,#ef4444,#fb7185);
+      box-shadow:0 0 36px rgba(239,68,68,.35);
+      font-size:1.7rem;
+    }
+
+    h1{
+      margin:0;
+      font-size:2rem;
+    }
+
+    .subtitle{
+      margin:6px 0 0;
+      color:var(--muted);
+      line-height:1.45;
+    }
+
+    .connection{
+      min-width:330px;
+      padding:15px 16px;
+      background:rgba(255,255,255,.045);
+      border:1px solid var(--stroke);
+      border-radius:20px;
+      box-shadow:var(--shadow);
+      backdrop-filter:blur(10px);
+    }
+
+    .chip{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:7px 10px;
+      border-radius:999px;
+      background:rgba(34,197,94,.13);
+      color:#80f5ab;
+      font-weight:800;
+      font-size:.86rem;
+      margin-bottom:8px;
+    }
+
+    .dot{
+      width:10px;
+      height:10px;
+      border-radius:50%;
+      background:var(--green);
+      box-shadow:0 0 16px rgba(34,197,94,.8);
+      animation:pulse 1.4s infinite;
+    }
+
+    @keyframes pulse{
+      0%,100%{transform:scale(1);opacity:1}
+      50%{transform:scale(1.28);opacity:.55}
+    }
+
+    .connection .row{
+      display:flex;
+      justify-content:space-between;
+      gap:14px;
+      margin:6px 0;
+      color:var(--muted);
+      font-size:.92rem;
+    }
+
+    .connection strong{color:var(--text)}
+
+    .layout{
+      display:grid;
+      grid-template-columns:1.15fr .95fr;
+      gap:22px;
+      align-items:start;
+    }
+
+    .card{
+      background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.025));
+      border:1px solid var(--stroke);
+      border-radius:26px;
+      box-shadow:var(--shadow);
+      backdrop-filter:blur(10px);
+    }
+
+    .card-header{
+      padding:18px 20px 0;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      flex-wrap:wrap;
+    }
+
+    .card-title{
+      margin:0;
+      font-size:1.12rem;
+    }
+
+    .card-sub{
+      margin:4px 0 0;
+      color:var(--muted);
+      font-size:.9rem;
+    }
+
+    .oled-area{
+      padding:20px;
+      display:grid;
+      place-items:center;
+    }
+
+    .oled-module{
+      width:min(100%,560px);
+      position:relative;
+      border-radius:18px;
+      background:
+        linear-gradient(180deg,rgba(255,255,255,.18),transparent 10%),
+        linear-gradient(180deg,#1f73e7,#0d4aa8);
+      padding:28px 34px 34px;
+      box-shadow:
+        0 24px 45px rgba(0,0,0,.42),
+        inset 0 0 0 1px rgba(255,255,255,.18);
+    }
+
+    .corner{
+      position:absolute;
+      width:30px;
+      height:30px;
+      border-radius:50%;
+      border:5px solid rgba(230,238,247,.92);
+      background:rgba(0,0,0,.12);
+      box-shadow:inset 0 0 8px rgba(0,0,0,.45);
+    }
+
+    .c1{top:12px;left:12px}.c2{top:12px;right:12px}.c3{bottom:12px;left:12px}.c4{bottom:12px;right:12px}
+
+    .pinbar{
+      text-align:center;
+      color:#fff;
+      font-weight:800;
+      letter-spacing:9px;
+      font-size:.82rem;
+      margin-bottom:8px;
+      padding-left:8px;
+    }
+
+    .pinlabels{
+      text-align:center;
+      color:#fff;
+      font-weight:800;
+      font-size:.78rem;
+      word-spacing:14px;
+      margin-bottom:16px;
+    }
+
+    .oled-screen{
+      position:relative;
+      margin:0 auto;
+      width:min(100%,390px);
+      min-height:285px;
+      background:radial-gradient(circle at 50% -20%,rgba(34,211,238,.08),transparent 40%),linear-gradient(180deg,#010304,#020607);
+      border:13px solid #0b1118;
+      border-radius:14px;
+      padding:22px 20px;
+      overflow:hidden;
+      box-shadow:
+        inset 0 0 28px rgba(34,211,238,.06),
+        inset 0 0 0 1px rgba(255,255,255,.04),
+        0 10px 22px rgba(0,0,0,.4);
+    }
+
+    .oled-screen:after{
+      content:"";
+      position:absolute;
+      inset:0;
+      background:
+        linear-gradient(180deg,rgba(255,255,255,.05),transparent 20%),
+        repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 4px);
+      pointer-events:none;
+    }
+
+    .oled-line{
+      position:relative;
+      z-index:1;
+      font-family:"Courier New", monospace;
+      font-weight:900;
+      font-size:25px;
+      line-height:1.55;
+      letter-spacing:.2px;
+      color:var(--oled-cyan);
+      text-shadow:0 0 7px currentColor, 0 0 18px rgba(34,211,238,.3);
+      white-space:pre;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+
+    .oled-line.primary{
+      color:var(--oled-yellow);
+      text-shadow:0 0 8px rgba(255,230,107,.7), 0 0 20px rgba(255,230,107,.22);
+    }
+
+    .dashboard{
+      display:grid;
+      gap:22px;
+    }
+
+    .panel{padding:20px}
+
+    .alert-panel{
+      border-radius:24px;
+      padding:18px;
+      background:linear-gradient(135deg,rgba(34,197,94,.16),rgba(34,211,238,.08));
+      border:1px solid rgba(34,197,94,.28);
+      transition:.2s ease;
+    }
+
+    .alert-panel.warn{
+      background:linear-gradient(135deg,rgba(250,204,21,.18),rgba(251,146,60,.08));
+      border-color:rgba(250,204,21,.34);
+    }
+
+    .alert-panel.danger{
+      background:linear-gradient(135deg,rgba(239,68,68,.22),rgba(251,113,133,.09));
+      border-color:rgba(239,68,68,.38);
+      animation:dangerPulse 1s infinite;
+    }
+
+    .alert-panel.idle{
+      background:linear-gradient(135deg,rgba(148,163,184,.15),rgba(34,211,238,.06));
+      border-color:rgba(148,163,184,.25);
+    }
+
+    @keyframes dangerPulse{
+      0%,100%{box-shadow:0 0 0 rgba(239,68,68,0)}
+      50%{box-shadow:0 0 28px rgba(239,68,68,.2)}
+    }
+
+    .alert-top{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:10px;
+    }
+
+    .alert-title{
+      font-size:1.22rem;
+      font-weight:900;
+      margin:0;
+    }
+
+    .alert-msg{
+      margin:0;
+      line-height:1.45;
+      color:#eaf7ff;
+    }
+
+    .badge{
+      padding:6px 10px;
+      border-radius:999px;
+      font-size:.8rem;
+      font-weight:900;
+      border:1px solid transparent;
+    }
+
+    .badge.on{
+      color:#7df5a8;
+      background:rgba(34,197,94,.14);
+      border-color:rgba(34,197,94,.22);
+    }
+
+    .badge.off{
+      color:#ff9a9a;
+      background:rgba(239,68,68,.14);
+      border-color:rgba(239,68,68,.22);
+    }
+
+    .badge.idle{
+      color:#d8e2ef;
+      background:rgba(148,163,184,.14);
+      border-color:rgba(148,163,184,.22);
+    }
+
+    .metrics{
+      display:grid;
+      grid-template-columns:repeat(2,1fr);
+      gap:14px;
+    }
+
+    .metric{
+      background:rgba(5,10,20,.45);
+      border:1px solid rgba(255,255,255,.07);
+      border-radius:18px;
+      padding:15px;
+    }
+
+    .metric small{
+      display:block;
+      color:var(--muted);
+      margin-bottom:7px;
+      font-size:.86rem;
+    }
+
+    .metric strong{
+      font-size:1.5rem;
+    }
+
+    .range-box{
+      margin-top:16px;
+      background:rgba(0,0,0,.18);
+      border:1px solid rgba(255,255,255,.08);
+      border-radius:18px;
+      padding:15px;
+    }
+
+    .range-label{
+      display:flex;
+      justify-content:space-between;
+      color:var(--muted);
+      font-size:.88rem;
+      margin-bottom:10px;
+    }
+
+    .bar{
+      height:16px;
+      border-radius:999px;
+      background:linear-gradient(90deg,var(--red) 0 73%, var(--green) 73% 97%, var(--orange) 97% 100%);
+      position:relative;
+      overflow:hidden;
+      box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);
+    }
+
+    .marker{
+      position:absolute;
+      top:-5px;
+      width:5px;
+      height:26px;
+      border-radius:999px;
+      background:white;
+      box-shadow:0 0 12px rgba(255,255,255,.8);
+      left:0%;
+      transition:left .3s ease;
+    }
+
+    .devices{
+      display:grid;
+      gap:10px;
+    }
+
+    .device{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      background:rgba(5,10,20,.45);
+      border:1px solid rgba(255,255,255,.07);
+      border-radius:16px;
+      padding:12px 14px;
+    }
+
+    .device-name{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      color:#eaf7ff;
+      font-weight:700;
+    }
+
+    .icon{
+      width:34px;
+      height:34px;
+      border-radius:12px;
+      display:grid;
+      place-items:center;
+      background:rgba(34,211,238,.12);
+    }
+
+    .raw{
+      margin-top:14px;
+      background:#050a14;
+      color:#cdefff;
+      border:1px solid rgba(255,255,255,.07);
+      border-radius:16px;
+      padding:14px;
+      min-height:80px;
+      font-family:"Courier New", monospace;
+      white-space:pre-wrap;
+      word-break:break-word;
+      line-height:1.45;
+    }
+
+    .footer-note{
+      margin-top:12px;
+      color:var(--muted);
+      font-size:.9rem;
+      line-height:1.5;
+    }
+
+    @media(max-width:1050px){
+      .layout{grid-template-columns:1fr}
+      .oled-line{font-size:23px}
+    }
+
+    @media(max-width:620px){
+      .app{padding:16px}
+      h1{font-size:1.55rem}
+      .oled-module{padding:24px 18px 30px}
+      .oled-screen{min-height:255px}
+      .oled-line{font-size:18px}
+      .metrics{grid-template-columns:1fr}
+      .pinlabels{word-spacing:7px}
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <div class="brand">
+        <div class="logo">❤</div>
+        <div>
+          <h1>RCP Assist — Panel IoT</h1>
+          <p class="subtitle">Lectura real del FSR, réplica OLED y estado del buzzer con patrón clínico de emergencia.</p>
+        </div>
+      </div>
+
+      <section class="connection">
+        <span class="chip"><span class="dot"></span><span id="syncChip">Sincronizando</span></span>
+        <div class="row"><span>Servidor</span><strong>Cygnus UNIAJC</strong></div>
+        <div class="row"><span>Sensor</span><strong>SensorFuerza #136</strong></div>
+        <div class="row"><span>Buzzer</span><strong>Buzzer #137</strong></div>
+        <div class="row"><span>Última lectura</span><strong id="lastUpdate">--</strong></div>
+      </section>
+    </header>
+
+    <section class="layout">
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Pantalla OLED replicada</h2>
+            <p class="card-sub">Muestra el mismo texto enviado por el ESP32 al dispositivo LCD.</p>
+          </div>
+          <span class="badge off" id="lcdBadge">LCD OFF</span>
+        </div>
+
+        <div class="oled-area">
+          <div class="oled-module">
+            <div class="corner c1"></div>
+            <div class="corner c2"></div>
+            <div class="corner c3"></div>
+            <div class="corner c4"></div>
+
+            <div class="pinbar">1 2 3 4</div>
+            <div class="pinlabels">GND VDD SCK SDA</div>
+
+            <div class="oled-screen">
+              <div class="oled-line primary" id="line1">FUERZA: --</div>
+              <div class="oled-line" id="line2">ESPERANDO...</div>
+              <div class="oled-line" id="line3">SENSOR: --</div>
+              <div class="oled-line" id="line4">BUZZER: --</div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <aside class="dashboard">
+        <section class="alert-panel idle" id="alertPanel">
+          <div class="alert-top">
+            <h2 class="alert-title" id="alertTitle">Esperando datos</h2>
+            <span class="badge idle" id="systemBadge">STANDBY</span>
+          </div>
+          <p class="alert-msg" id="alertMsg">Cuando apliques fuerza, el sistema evaluará si falta fuerza, si está en rango óptimo o si hay demasiada fuerza.</p>
+        </section>
+
+        <section class="card panel">
+          <div class="card-header" style="padding:0 0 14px;">
+            <div>
+              <h2 class="card-title">Datos actuales</h2>
+              <p class="card-sub">Rango óptimo actualizado: 3000 a 4000.</p>
+            </div>
+          </div>
+
+          <div class="metrics">
+            <div class="metric">
+              <small>Fuerza ADC</small>
+              <strong id="forceValue">--</strong>
+            </div>
+            <div class="metric">
+              <small>Estado RCP</small>
+              <strong id="messageValue">--</strong>
+            </div>
+            <div class="metric">
+              <small>Sensor FSR</small>
+              <strong id="fsrValue">--</strong>
+            </div>
+            <div class="metric">
+              <small>Buzzer</small>
+              <strong id="buzzerValue">--</strong>
+            </div>
+          </div>
+
+          <div class="range-box">
+            <div class="range-label">
+              <span>Más fuerza</span>
+              <span>3000–4000 óptimo</span>
+              <span>Mucha fuerza</span>
+            </div>
+            <div class="bar">
+              <div class="marker" id="forceMarker"></div>
+            </div>
+            <div class="footer-note">El valor es ADC del ESP32: 0 sin presión, 1–2999 requiere más fuerza, 3000–4000 óptimo, mayor de 4000 demasiada fuerza.</div>
+          </div>
+        </section>
+
+        <section class="card panel">
+          <div class="card-header" style="padding:0 0 14px;">
+            <div>
+              <h2 class="card-title">Dispositivos</h2>
+              <p class="card-sub">Estados leídos desde Cygnus y calculados por el panel.</p>
+            </div>
+          </div>
+
+          <div class="devices">
+            <div class="device">
+              <div class="device-name"><span class="icon">🧠</span> ESP32</div>
+              <span class="badge off" id="espState">OFF</span>
+            </div>
+            <div class="device">
+              <div class="device-name"><span class="icon">✋</span> Sensor FSR</div>
+              <span class="badge off" id="fsrState">OFF</span>
+            </div>
+            <div class="device">
+              <div class="device-name"><span class="icon">📟</span> OLED / LCD</div>
+              <span class="badge off" id="oledState">OFF</span>
+            </div>
+            <div class="device">
+              <div class="device-name"><span class="icon">🔊</span> Buzzer</div>
+              <span class="badge off" id="buzzerState">OFF</span>
+            </div>
+            <div class="device">
+              <div class="device-name"><span class="icon">🌐</span> Cygnus</div>
+              <span class="badge off" id="cygnusState">OFF</span>
+            </div>
+          </div>
+
+          <h2 class="card-title" style="margin:18px 0 0;">Texto recibido desde LCD</h2>
+          <div class="raw" id="rawLcd">Esperando LCD...</div>
+
+          <h2 class="card-title" style="margin:18px 0 0;">Valor SensorFuerza</h2>
+          <div class="raw" id="rawForce">Esperando sensor...</div>
+
+          <h2 class="card-title" style="margin:18px 0 0;">Estado Buzzer</h2>
+          <div class="raw" id="rawBuzzer">Esperando buzzer...</div>
+        </section>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    const SENSOR_URL = "https://cygnus.uniajc.edu.co/appis/ldispositivo.php?id=136&c=SensorFuerza";
+    const LCD_URL = "https://cygnus.uniajc.edu.co/appis/ldispositivo.php?id=132&c=LCD";
+    const BUZZER_URL = "https://cygnus.uniajc.edu.co/appis/ldispositivo.php?id=137&c=Buzzer";
+
+    const MIN_FORCE = 3000;
+    const MAX_FORCE = 4000;
+    const ADC_MAX = 4095;
+
+    function now(){
+      return new Date().toLocaleString("es-CO");
+    }
+
+    function clean(text){
+      return (text || "").replace(/\r/g,"").trim();
+    }
+
+    function setBadge(id, state, text, idle=false){
+      const el = document.getElementById(id);
+      el.textContent = text || (state ? "ON" : "OFF");
+      el.className = "badge " + (idle ? "idle" : (state ? "on" : "off"));
+    }
+
+    function numberFromText(text){
+      const m = String(text).match(/-?\d+(\.\d+)?/);
+      return m ? Number(m[0]) : NaN;
+    }
+
+    function splitLines(text){
+      const value = clean(text);
+      if(!value || value === "OFF"){
+        return ["FUERZA: --","SIN DATOS","SENSOR: OFF","BUZZER: --"];
+      }
+
+      const parts = value.includes("|") ? value.split("|") : value.split("\n");
+      const lines = parts.map(x => x.trim()).filter(Boolean);
+      while(lines.length < 4) lines.push("");
+      return lines.slice(0,4);
+    }
+
+    function evaluateForce(force){
+      if(isNaN(force) || force <= 0){
+        return {
+          type:"idle",
+          title:"Sin presión",
+          msg:"No se está ejerciendo presión sobre el sensor FSR.",
+          badge:"SIN PRESIÓN",
+          state:"SIN PRESION",
+          buzzer:"OFF"
+        };
+      }
+
+      if(force < MIN_FORCE){
+        return {
+          type:"warn",
+          title:"Más fuerza",
+          msg:"La compresión está por debajo del rango óptimo. Aumenta la presión hasta llegar entre 3000 y 4000.",
+          badge:"BAJO",
+          state:"MAS FUERZA",
+          buzzer:"ON"
+        };
+      }
+
+      if(force > MAX_FORCE){
+        return {
+          type:"danger",
+          title:"Mucha fuerza",
+          msg:"La presión superó el rango óptimo. Reduce la fuerza para evitar una compresión excesiva.",
+          badge:"EXCESO",
+          state:"MUCHA FUERZA",
+          buzzer:"ON"
+        };
+      }
+
+      return {
+        type:"ok",
+        title:"Rango óptimo",
+        msg:"La presión aplicada está dentro del rango calibrado. Continúa así, la compresión es adecuada.",
+        badge:"ÓPTIMO",
+        state:"RANGO OPTIMO",
+        buzzer:"OFF"
+      };
+    }
+
+    function updateAlert(result){
+      const panel = document.getElementById("alertPanel");
+      panel.className = "alert-panel" +
+        (result.type === "warn" ? " warn" : result.type === "danger" ? " danger" : result.type === "idle" ? " idle" : "");
+
+      document.getElementById("alertTitle").textContent = result.title;
+      document.getElementById("alertMsg").textContent = result.msg;
+
+      const badge = document.getElementById("systemBadge");
+      badge.textContent = result.badge;
+      badge.className = "badge " +
+        (result.type === "idle" ? "idle" : (result.type === "danger" || result.type === "warn" ? "off" : "on"));
+
+      document.getElementById("messageValue").textContent = result.state;
+    }
+
+    function updateMarker(force){
+      let percent = 0;
+      if(!isNaN(force)){
+        percent = Math.max(0, Math.min(100, (force / ADC_MAX) * 100));
+      }
+      document.getElementById("forceMarker").style.left = percent + "%";
+    }
+
+    async function getText(url){
+      const res = await fetch(url, {cache:"no-store"});
+      return clean(await res.text());
+    }
+
+    async function update(){
+      try{
+        const [forceRawText, lcdText, buzzerText] = await Promise.all([
+          getText(SENSOR_URL),
+          getText(LCD_URL),
+          getText(BUZZER_URL)
+        ]);
+
+        const force = numberFromText(forceRawText);
+        const result = evaluateForce(force);
+        const buzzerOn = buzzerText.toUpperCase().includes("ON");
+
+        document.getElementById("lastUpdate").textContent = now();
+        document.getElementById("rawForce").textContent = forceRawText || "(vacío)";
+        document.getElementById("rawLcd").textContent = lcdText || "(vacío)";
+        document.getElementById("rawBuzzer").textContent = buzzerText || "(vacío)";
+        document.getElementById("forceValue").textContent = isNaN(force) ? "--" : force;
+        document.getElementById("fsrValue").textContent = (!isNaN(force) && force > 0) ? "ON" : "OFF";
+        document.getElementById("buzzerValue").textContent = buzzerText || "--";
+
+        const lines = splitLines(lcdText);
+        document.getElementById("line1").textContent = lines[0] || "FUERZA: --";
+        document.getElementById("line2").textContent = lines[1] || result.state;
+        document.getElementById("line3").textContent = lines[2] || "SENSOR: --";
+        document.getElementById("line4").textContent = lines[3] || ("BUZZER:" + buzzerText);
+
+        const sensorActive = !isNaN(force) && force > 0;
+        const lcdActive = lcdText && lcdText !== "OFF";
+        const serverActive = forceRawText !== "";
+
+        setBadge("cygnusState", serverActive, serverActive ? "ON" : "OFF");
+        setBadge("espState", serverActive, serverActive ? "ON" : "OFF");
+        setBadge("fsrState", sensorActive, sensorActive ? "ON" : "OFF");
+        setBadge("oledState", lcdActive, lcdActive ? "ON" : "OFF");
+        setBadge("lcdBadge", lcdActive, lcdActive ? "LCD ON" : "LCD OFF");
+        setBadge("buzzerState", buzzerOn, buzzerOn ? "ON" : "OFF");
+
+        document.getElementById("syncChip").textContent = serverActive ? "Sincronizado" : "Esperando datos";
+
+        updateAlert(result);
+        updateMarker(force);
+      }catch(error){
+        console.error(error);
+        document.getElementById("syncChip").textContent = "Error";
+        document.getElementById("lastUpdate").textContent = now();
+        document.getElementById("rawForce").textContent = "No se pudo leer SensorFuerza.";
+        document.getElementById("rawLcd").textContent = "No se pudo leer LCD.";
+        document.getElementById("rawBuzzer").textContent = "No se pudo leer Buzzer.";
+        setBadge("cygnusState", false, "OFF");
+        setBadge("espState", false, "OFF");
+        setBadge("fsrState", false, "OFF");
+        setBadge("oledState", false, "OFF");
+        setBadge("lcdBadge", false, "LCD OFF");
+        setBadge("buzzerState", false, "OFF");
+        updateAlert({
+          type:"danger",
+          title:"Error de conexión",
+          msg:"No fue posible leer los datos desde Cygnus.",
+          badge:"ERROR",
+          state:"ERROR"
+        });
+      }
+    }
+
+    setInterval(update, 500);
+    update();
+  </script>
+</body>
+</html>
